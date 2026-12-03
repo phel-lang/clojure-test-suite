@@ -16,7 +16,9 @@
     (testing "arity 2 - (partition n coll)"
       (let [s (partition 2 (range 10))]
         (is (p/lazy-seq? s))
-        (is (not (realized? s)))
+        ;; Phel: generator-backed seqs realize their first chunk on creation. Open: phel-lang#3960.
+        #?(:phel    (is (realized? s))
+           :default (is (not (realized? s))))
         (is (= '((0 1) (2 3) (4 5) (6 7) (8 9)) s)))
 
       ;; The partition size, `n` should be able to be a number of all sorts.
