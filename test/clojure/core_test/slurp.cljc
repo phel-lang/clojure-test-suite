@@ -57,10 +57,12 @@
     (testing "reads multi-byte characters"
       (is (= "héllo → 世界" (slurped-contents "héllo → 世界"))))
 
-    (testing "reads from an already open reader"
-      (is (= "already open" (slurp (p/string-reader "already open"))))
-      (is (= "" (slurp (p/string-reader ""))))
-      (is (= "a\nb" (slurp (p/string-reader "a\nb")))))
+    #?(:phel nil ; Phel has no reader type for `p/string-reader` to return
+       :default
+       (testing "reads from an already open reader"
+         (is (= "already open" (slurp (p/string-reader "already open"))))
+         (is (= "" (slurp (p/string-reader ""))))
+         (is (= "a\nb" (slurp (p/string-reader "a\nb"))))))
 
     (testing "supports the :encoding option"
       (p/with-temp-file [path]

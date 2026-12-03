@@ -7,15 +7,35 @@
   (:require #?(:cljs [cljs.test :as t]
                :default [clojure.test :as t])))
 
+#?(:phel
+   ;; Phel implements `fn`, `let`, `loop`, `defonce` and others as special
+   ;; forms, which `resolve` does not see.
+   (defn- phel-special-form? [var-sym]
+     (let [base (symbol (name var-sym))]
+       (or (special-symbol? base)
+           (= 'defonce base)))))
+
 (defmacro when-var-exists [var-sym & body]
   (let [cljs? (some? (:ns &env))
         exists? (boolean (if cljs?
                            ((resolve 'cljs.analyzer.api/resolve) &env var-sym)
-                           (resolve var-sym)))]
+                           #?(:phel (or (resolve var-sym)
+                                        (phel-special-form? var-sym))
+                              :default (resolve var-sym))))]
     (if exists?
       `(do
          ~@body)
       `(println "SKIP -" '~var-sym))))
+
+#?(:phel
+   (defn phel-docstring
+     "The docstring in the `:doc` metadata of var `v`. Phel puts a fenced
+     signature block in front of it, which this strips. Returns nil when no
+     docstring is left."
+     [v]
+     (when-let [doc (:doc (meta v))]
+       (let [s (php/preg_replace "/\\A```phel\\n.*?\\n```\\n?/s" "" doc)]
+         (when-not (= "" s) s)))))
 
 (defn string-encoding []
   #?(:jank :utf8
@@ -57,7 +77,7 @@
 
 ;; --- Portable filesystem helpers. ---
 ;;
-;; Of the dialects supported here, only Clojure, Babashka and ClojureCLR have
+;; Of the dialects supported here, only Clojure, Babashka, ClojureCLR and Phel have
 ;; a filesystem. The other dialects still load this namespace, so they compile
 ;; the branches which throw rather than interop forms they do not have.
 (defn temp-filename
@@ -65,6 +85,7 @@
   []
   #?(:cljr    (System.IO.Path/GetTempFileName)
      :clj     (.getAbsolutePath (java.io.File/createTempFile "clojure-test-suite" ".tmp"))
+     :phel    (php/tempnam (php/sys_get_temp_dir) "clojure-test-suite")
      :default (throw (ex-info "temp-filename requires a filesystem" {}))))
 
 (defn delete-file
@@ -73,6 +94,7 @@
   [path]
   #?(:cljr    (System.IO.File/Delete path)
      :clj     (.delete (java.io.File. path))
+     :phel    (and (php/file_exists path) (php/unlink path))
      :default (throw (ex-info "delete-file requires a filesystem" {}))))
 
 (defmacro with-temp-file
