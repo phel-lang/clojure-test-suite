@@ -484,7 +484,10 @@
 
       (testing "Discarded Tag Handler Throws"
         (let [opts {:readers {'my/boom (fn [_] (throw (ex-info "handler called" {})))}}]
-          (is (p/thrown? (edn/read-string opts "[#_ #my/boom 0 42]"))))))
+          ;; Phel's #_ never runs the tag reader of the element it discards.
+          ;; Documented in phel-lang docs/spec/clojure-divergences.md, section 9.
+          #?(:phel    (is (= [42] (edn/read-string opts "[#_ #my/boom 0 42]")))
+             :default (is (p/thrown? (edn/read-string opts "[#_ #my/boom 0 42]")))))))
 
     (testing "Whitespace Between Forms"
       (are-read-as
