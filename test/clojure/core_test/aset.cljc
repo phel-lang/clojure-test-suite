@@ -110,28 +110,28 @@
     (testing "an out-of-bounds index is rejected"
       ;; CLJS arrays have no bounds checking: a write past the end extends the
       ;; array and a negative index writes nothing, rather than throwing.
-      #?(:cljs
-         (testing "CLJS writes past the end without complaining"
-           (let [a (object-array [:a])]
-             (is (= :b (aset a 1 :b)))
-             (is (= [:a :b] (vec a))))
-           (let [a (object-array [:a :b])]
-             (is (= :c (aset a -1 :c)))
-             (is (= [:a :b] (vec a)))))
-         :default
-         (testing "indices past the end are rejected"
-           (are [array index] (p/thrown? (aset array index :x))
-             (object-array []) 0
-             (object-array [:a]) 1
-             (object-array [:a]) 1000
-             (int-array [1 2 3]) 3))
-         (testing "a negative index is rejected"
-           (is (p/thrown? (aset (object-array [:a]) -1 :x)))
-           (is (p/thrown? (aset (int-array [1 2 3]) -1 0))))
-         (testing "in a nested write too"
-           (let [a (object-array [(object-array 1)])]
-             (is (p/thrown? (aset a 0 1 :x)))
-             (is (p/thrown? (aset a 2 0 :x)))))))
+      #?@(:cljs
+          [(testing "CLJS writes past the end without complaining"
+             (let [a (object-array [:a])]
+               (is (= :b (aset a 1 :b)))
+               (is (= [:a :b] (vec a))))
+             (let [a (object-array [:a :b])]
+               (is (= :c (aset a -1 :c)))
+               (is (= [:a :b] (vec a)))))]
+          :default
+          [(testing "indices past the end are rejected"
+             (are [array index] (p/thrown? (aset array index :x))
+               (object-array []) 0
+               (object-array [:a]) 1
+               (object-array [:a]) 1000
+               (int-array [1 2 3]) 3))
+           (testing "a negative index is rejected"
+             (is (p/thrown? (aset (object-array [:a]) -1 :x)))
+             (is (p/thrown? (aset (int-array [1 2 3]) -1 0))))
+           (testing "in a nested write too"
+             (let [a (object-array [(object-array 1)])]
+               (is (p/thrown? (aset a 0 1 :x)))
+               (is (p/thrown? (aset a 2 0 :x)))))]))
 
     (testing "a nil array is rejected"
       ;; Some implementations inspect the array form when they inline `aset`,
