@@ -111,7 +111,10 @@
     (testing "the map factory maps keywords to field values"
       (is (= (->Point 1 2) (map->Point {:x 1 :y 2})))
       ;; Keys that are not fields end up in the extension map.
-      (is (= 3 (:z (map->Point {:x 1 :y 2 :z 3})))))
+      ;; Phel: a record holds only its fields, so `map->Point` ignores `:z`.
+      ;; Divergence in phel-lang docs/spec/clojure-divergences.md, section 10.
+      #?(:phel    (is (nil? (:z (map->Point {:x 1 :y 2 :z 3}))))
+         :default (is (= 3 (:z (map->Point {:x 1 :y 2 :z 3}))))))
 
     (testing "two constructors are defined: the fields, or the fields plus metadata and extension map"
       (is (= (->Point 1 2) (Point. 1 2)))
