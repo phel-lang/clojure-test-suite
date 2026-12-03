@@ -80,8 +80,7 @@
       (is (= :no-arguments (no-argument-fn)))
       (is (= 2 (one-argument-fn 1)))
       (is (nil? (empty-body-fn :ignored)))
-      ;; Phel: rest args are a vector, empty rather than nil. Pending
-      ;; decision in phel-lang#3957.
+      ;; Phel: rest params are an empty vector, not nil. See docs/spec/clojure-divergences.md.
       #?(:phel (is (= [1 []] (variadic-fn 1)))
          :default (is (= [1 nil] (variadic-fn 1))))
       (is (= [1 [2 3]] (variadic-fn 1 2 3))))
