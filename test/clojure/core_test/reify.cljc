@@ -129,11 +129,11 @@
       ;; str calls toString, and the method body closes over a local
       (is (= "foo"
              (str (let [f "foo"]
-                    (reify #?(:phel \Stringable :default Object)
+                    (reify #?(:phel Stringable :default Object)
                       (#?(:cljr ToString :phel __toString :default toString) [this] f))))))
       ;; Object can be given along with protocols
       (is (= ["reified" :greeted]
-             (let [o (reify #?(:phel \Stringable :default Object)
+             (let [o (reify #?(:phel Stringable :default Object)
                        (#?(:cljr ToString :phel __toString :default toString) [this] "reified")
                        TestGreeter
                        (greet [this] :greeted)
