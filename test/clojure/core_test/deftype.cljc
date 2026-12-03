@@ -113,8 +113,10 @@
   ;; Fields, but no specs.
   (deftype Point [x y])
 
-  ;; Fields with type hints.
-  (deftype Hinted [^long n ^String s])
+  ;; Fields with type hints. Phel hints name PHP types (`long` and `String`
+  ;; are rejected as unknown classes).
+  #?(:phel (deftype Hinted [^int n ^string s])
+     :default (deftype Hinted [^long n ^String s]))
 
   ;; Mutable fields, one of each kind.
   (deftype Slot [^:volatile-mutable value ^:unsynchronized-mutable tag]
@@ -234,6 +236,7 @@
        (testing "a definition that does not match the contract is rejected when compiled"
          ;; "the local environment includes only the named fields"
          #?@(:bb [] ; Babashka is built on sci, which lets method bodies capture locals.
+             :phel [] ; Phel methods are closures, which capture locals too.
              :default
              [(testing "a method body cannot refer to a local"
                 (is (p/thrown? (eval '(let [local 1]

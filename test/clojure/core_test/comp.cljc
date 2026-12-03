@@ -73,5 +73,9 @@
       ;; CLJS doesn't enforce arity on fn invocation at all: `(inc)` is
       ;; NaN rather than an arity error, and extra args are ignored.
       #?(:cljs nil
+         ;; A Phel fn value ignores extra args, so only too few args throw.
+         ;; Documented divergence.
+         :phel (do (is (p/thrown? ((comp inc inc))))
+                   (is (= 3 ((comp inc inc) 1 2))))
          :default (do (is (p/thrown? ((comp inc inc))))
                       (is (p/thrown? ((comp inc inc) 1 2))))))))

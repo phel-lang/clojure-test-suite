@@ -1,6 +1,6 @@
 (ns clojure.core-test.defrecord
   (:require [clojure.test :as t :refer [are deftest is testing]]
-            [clojure.core-test.portability #?(:cljs :refer-macros :default :refer) [when-var-exists]]))
+            [clojure.core-test.portability #?(:cljs :refer-macros :default :refer) [when-var-exists] :as p]))
 
 (when-var-exists clojure.core/defrecord
 
@@ -116,13 +116,17 @@
     (testing "two constructors are defined: the fields, or the fields plus metadata and extension map"
       (is (= (->Point 1 2) (Point. 1 2)))
       ;; The 5-argument constructor takes nil for metadata and the extension
-      ;; map when there are none.
-      (is (= (->Point 1 2) (Point. 1 2 nil nil)))
-      (let [p (Point. 1 2 {:source ::ctor} {:extra 3})]
-        (is (= 1 (:x p)))
-        (is (= 2 (:y p)))
-        (is (= 3 (:extra p)))
-        (is (= {:source ::ctor} (meta p)))))
+      ;; map when there are none. Phel records have only the fields
+      ;; constructor.
+      #?(:phel nil
+         :default
+         (do
+           (is (= (->Point 1 2) (Point. 1 2 nil nil)))
+           (let [p (Point. 1 2 {:source ::ctor} {:extra 3})]
+             (is (= 1 (:x p)))
+             (is (= 2 (:y p)))
+             (is (= 3 (:extra p)))
+             (is (= {:source ::ctor} (meta p)))))))
 
     (testing "= and hash are type-and-value-based"
       (is (= (->Point 1 2) (->Point 1 2)))
@@ -132,8 +136,11 @@
       ;; A record is not a plain map, even though it behaves like one.
       (is (not= (->Point 1 2) {:x 1 :y 2}))
       (is (not= {:x 1 :y 2} (->Point 1 2)))
-      ;; Extension-map entries are part of the value.
-      (is (not= (->Point 1 2) (assoc (->Point 1 2) :z 3)))
+      ;; Extension-map entries are part of the value. Phel records are
+      ;; fixed-shape structs with no extension map, so assoc of a new key
+      ;; throws.
+      #?(:phel (is (p/thrown? (assoc (->Point 1 2) :z 3)))
+         :default (is (not= (->Point 1 2) (assoc (->Point 1 2) :z 3))))
       (is (= (hash (->Point 1 2)) (hash (Point. 1 2)))))
 
     (testing "a record behaves like a map of its fields"
@@ -141,16 +148,21 @@
         ;; Probes of the generated map implementation, not a test of the
         ;; map fns themselves. Entry order is not specified, so compare
         ;; whole maps rather than `keys`/`seq` order.
-        (is (map? p))
+        ;; `map?` is false for a Phel record (a struct)
+        #?(:phel (is (not (map? p)))
+           :default (is (map? p)))
         (is (= {:x 1 :y 2} (into {} p)))))
 
     (testing "assoc of a field name yields a record with that field updated"
       (is (= (->Point 10 2) (assoc (->Point 1 2) :x 10))))
 
     (testing "a name that is not a field goes to the extension map"
-      (let [p (assoc (->Point 1 2) :z 3)]
-        (is (= 3 (:z p)))
-        (is (= (->Point 1 2) (dissoc p :z)))))
+      ;; Phel records have no extension map, see above
+      #?(:phel (is (p/thrown? (assoc (->Point 1 2) :z 3)))
+         :default
+         (let [p (assoc (->Point 1 2) :z 3)]
+           (is (= 3 (:z p)))
+           (is (= (->Point 1 2) (dissoc p :z))))))
 
     (testing "dissoc of a field name yields a plain map"
       (is (= {:y 2} (dissoc (->Point 1 2) :x))))

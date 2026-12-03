@@ -114,6 +114,14 @@
              (is (nil? (aget (object-array [:a]) 1)))
              (is (nil? (aget (object-array []) 0)))
              (is (nil? (aget nested 0 3))))
+           ;; Phel's `aget` reads with PHP's `??`, so a missing slot is nil.
+           :phel
+           (testing "Phel yields nil"
+             (is (nil? (aget (object-array [:a]) 1)))
+             (is (nil? (aget (object-array []) 0)))
+             (is (nil? (aget (int-array [1 2 3]) 1000)))
+             (is (nil? (aget nested 2 0)))
+             (is (nil? (aget nested 0 3))))
            :default
            (testing "indices past the end are rejected"
              (are [array index] (p/thrown? (aget array index))
@@ -131,6 +139,11 @@
            (testing "CLJS yields an empty slot"
              (is (nil? (aget (object-array [:a]) -1)))
              (is (nil? (aget nested 0 -1))))
+           :phel ; a missing slot reads as nil
+           (testing "Phel yields nil"
+             (is (nil? (aget (object-array [:a]) -1)))
+             (is (nil? (aget (int-array [1 2 3]) -1)))
+             (is (nil? (aget nested 0 -1))))
            :default
            (are [array index] (p/thrown? (aget array index))
              (object-array [:a]) -1
@@ -140,11 +153,22 @@
         ;; Some implementations inspect the array form when they inline
         ;; `aget`, where a literal `nil` is ambiguous, so the nil arrives as a
         ;; function result instead.
-        (is (p/thrown? (aget (identity nil) 0))))
+        #?(:phel (is (nil? (aget (identity nil) 0))) ; a missing slot reads as nil
+           :default (is (p/thrown? (aget (identity nil) 0)))))
 
       (testing "only arrays are accepted"
         ;; CLJS indexes any object, so it accepts all of these.
         #?(:cljs nil
+           ;; Phel reads any `ArrayAccess` value or string by index; sets and
+           ;; keywords still throw.
+           :phel
+           (do
+             (is (= 1 (aget (identity [1 2 3]) 0)))
+             (is (= 1 (aget (identity '(1 2 3)) 0)))
+             (is (= "a" (aget (identity "abc") 0)))
+             (is (nil? (aget (identity {:a 1}) 0)))
+             (is (p/thrown? (aget (identity #{:a}) 0)))
+             (is (p/thrown? (aget (identity :a) 0))))
            :default
            (are [x] (p/thrown? (aget (identity x) 0))
              [1 2 3]           ; a vector

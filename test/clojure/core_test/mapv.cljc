@@ -116,5 +116,5 @@
         :a
         'a)
       ;; Chars aren't seqs, except in CLJS where a char is a
-      ;; one-character string
-      #?(:cljs nil :default (is (p/thrown? (mapv identity \a)))))))
+      ;; one-character string. Phel has no character type either.
+      #?(:cljs nil :phel nil :default (is (p/thrown? (mapv identity \a)))))))

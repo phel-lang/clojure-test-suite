@@ -64,7 +64,9 @@
       (is (= :both-arguments-method (by-both-arguments :a :b))))
 
     (testing "the docstring and the attr-map are optional"
-      (is (= "a docstring." (:doc (meta #'with-docstring-and-attr-map))))
+      ;; Phel's `:doc` starts with a fenced signature block
+      #?(:phel (is (= "a docstring." (p/phel-docstring #'with-docstring-and-attr-map)))
+         :default (is (= "a docstring." (:doc (meta #'with-docstring-and-attr-map)))))
       (is (= :attr (:custom (meta #'with-docstring-and-attr-map)))))
 
     (testing "the default dispatch value is :default unless the :default option is given"

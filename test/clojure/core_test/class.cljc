@@ -1,6 +1,6 @@
 (ns clojure.core-test.class
   (:require [clojure.test :as t :refer [are deftest is testing]]
-            [clojure.core-test.portability #?(:cljs :refer-macros :default :refer) [when-var-exists]]))
+            [clojure.core-test.portability #?(:cljs :refer-macros :default :refer) [when-var-exists] :as p]))
 
 (when-var-exists clojure.core/class
 
@@ -17,19 +17,37 @@
     (testing "nil has no class"
       (is (nil? (class nil))))
 
+    ;; Phel's `class` takes objects and class-name strings. PHP scalars have
+    ;; no class, so it throws on them, and it resolves a string as a class
+    ;; name.
+    #?(:phel
+       (testing "Phel has no class for a scalar"
+         (are [x] (p/thrown? (class x))
+           true
+           false
+           0
+           1.5
+           1N
+           \a
+           ""
+           "a string"
+           "1")))
+
     (testing "every other value is an instance of its class"
       (are [x] (instance? (class x) x)
-        true
-        false
-        0
-        1.5
-        1N
+        #?@(:phel []
+            :default [true
+                      false
+                      0
+                      1.5
+                      1N])
         1.0M
         #?@(:cljs []
             :default
             [1/2])
-        \a
-        "a string"
+        #?@(:phel []
+            :default [\a
+                      "a string"])
         :keyword
         'symbol
         []
@@ -54,11 +72,13 @@
         {}                    {:a 1}
         #{}                   #{1 2}
         '(1)                  '(1 2 3)
-        ""                    "a string"
+        #?@(:phel []
+            :default [""      "a string"])
         :keyword              :another-keyword
         'symbol               'another-symbol
-        0                     -1
-        1.5                   ##NaN
+        #?@(:phel []
+            :default [0       -1
+                      1.5     ##NaN])
         (atom 1)              (atom "another value")
         (seq [1])             (seq [2 3])
         (map inc [1])         (map inc [2 3])
@@ -77,25 +97,32 @@
         []                    '()
         {}                    #{}
         :keyword              'symbol
-        \a                    "a"
-        "1"                   1
-        0                     1.5
-        0                     0N
-        0                     0.0M
+        #?@(:phel []
+            :default [\a      "a"
+                      "1"     1
+                      0       1.5
+                      0       0N
+                      0       0.0M])
         (atom 1)              []
         (->TestClassRecord 1) (->TestClassType 1)))
 
     (testing "values that are equal may still have different classes"
       (are [a b] (and (= a b) (not= (class a) (class b)))
-        0       0N
+        #?@(:phel [] :default [0 0N])
         [1 2]   (seq [1 2])))
 
     (testing "a class is itself a value, whose class is shared by all classes"
-      (are [a b] (= (class (class a)) (class (class b)))
-        0        "a string"
-        (atom 1) [#{1 2}])
-      ;; As with any other value, a class is an instance of its own class.
-      (is (instance? (class (class 0)) (class 0))))
+      ;; Phel's `class` returns a class unchanged, so the class of a class is
+      ;; that class.
+      #?(:phel
+         (is (= (class (atom 1)) (class (class (atom 1)))))
+         :default
+         (do
+           (are [a b] (= (class (class a)) (class (class b)))
+             0        "a string"
+             (atom 1) [#{1 2}])
+           ;; As with any other value, a class is an instance of its own class.
+           (is (instance? (class (class 0)) (class 0))))))
 
     (testing "the argument is not realized"
       (let [realized (atom false)

@@ -49,6 +49,7 @@
       ;; unbound sentinel in Clojure JVM, Babashka and ClojureCLR, and nil
       ;; in ClojureScript. The absence of a binding is what is checked.
       #?(:cljs (is (nil? (deref #'never-bound)))
+         :phel (is (nil? (deref #'never-bound))) ; `declare` binds nil, as in CLJS
          :default (is (not (bound? #'never-bound))))
       ;; Calling an unbound var fails.
       (is (p/thrown? (never-bound)))

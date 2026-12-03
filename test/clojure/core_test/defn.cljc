@@ -80,7 +80,9 @@
       (is (= :no-arguments (no-argument-fn)))
       (is (= 2 (one-argument-fn 1)))
       (is (nil? (empty-body-fn :ignored)))
-      (is (= [1 nil] (variadic-fn 1)))
+      ;; Phel rest args are a vector, empty rather than nil
+      #?(:phel (is (= [1 []] (variadic-fn 1)))
+         :default (is (= [1 nil] (variadic-fn 1))))
       (is (= [1 [2 3]] (variadic-fn 1 2 3))))
 
     (testing "same as (def name (fn ([params*] body)+))"
@@ -90,10 +92,20 @@
       (is (= [:variadic 1 2 [3 4]] (multi-arity-fn 1 2 3 4))))
 
     (testing "doc-string is added to the var metadata"
-      (is (= "Returns its argument." (:doc (meta #'documented-fn))))
-      (is (= "Returns its argument, with an attribute." (:doc (meta #'attributed-fn))))
-      (is (= "Adds its arguments." (:doc (meta #'documented-multi-arity-fn))))
-      (is (nil? (:doc (meta #'one-argument-fn)))))
+      ;; Phel's `:doc` starts with a fenced signature block, see
+      ;; `p/phel-docstring`.
+      #?(:phel
+         (do
+           (is (= "Returns its argument." (p/phel-docstring #'documented-fn)))
+           (is (= "Returns its argument, with an attribute." (p/phel-docstring #'attributed-fn)))
+           (is (= "Adds its arguments." (p/phel-docstring #'documented-multi-arity-fn)))
+           (is (nil? (p/phel-docstring #'one-argument-fn))))
+         :default
+         (do
+           (is (= "Returns its argument." (:doc (meta #'documented-fn))))
+           (is (= "Returns its argument, with an attribute." (:doc (meta #'attributed-fn))))
+           (is (= "Adds its arguments." (:doc (meta #'documented-multi-arity-fn))))
+           (is (nil? (:doc (meta #'one-argument-fn)))))))
 
     (testing "attr-map is added to the var metadata"
       (is (= :custom-value (:custom-attr (meta #'attributed-fn))))

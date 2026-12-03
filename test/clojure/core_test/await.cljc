@@ -2,7 +2,9 @@
   (:require [clojure.test :as t :refer [deftest is testing]]
             [clojure.core-test.portability #?(:cljs :refer-macros :default :refer) [when-var-exists sleep] :as p]))
 
-(when-var-exists clojure.core/await
+;; Phel has no agents; its `await` waits on an async future, so these tests
+;; are guarded on `agent` instead.
+(when-var-exists #?(:phel clojure.core/agent :default clojure.core/await)
 
   ;; DOCSTRING:
   ;; clojure.core/await

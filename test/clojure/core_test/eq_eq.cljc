@@ -27,10 +27,19 @@
         ##Inf
         ##-Inf
         ##NaN
-        nil
-        :foo
-        "abc"
-        [1 2]))
+        #?@(:phel []
+            :default [nil
+                      :foo
+                      "abc"
+                      [1 2]]))
+      ;; Phel's single-argument `==` still checks that its argument is a
+      ;; number.
+      #?(:phel
+         (are [x] (p/thrown? (== x))
+           nil
+           :foo
+           "abc"
+           [1 2])))
 
     (testing "arity 2, same numeric type"
       (are [expected x y] (= expected (== x y))
@@ -131,6 +140,7 @@
       ;; forms are the same number there.)
       (is (== (float 0.5) (double 0.5)))
       #?(:cljs (is (== (float 0.1) (double 0.1)))
+         :phel (is (== (float 0.1) (double 0.1))) ; Phel has only doubles too
          :default (is (not (== (float 0.1) (double 0.1))))))
 
     (testing "arity 3 and more"

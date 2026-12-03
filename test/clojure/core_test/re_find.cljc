@@ -96,8 +96,9 @@
          :default (is (p/thrown? (re-find nil "abc")))))
 
     (testing "re-find using re-matcher (arity-1)"
-      ;; ClojureScript has no `re-matcher`.
+      ;; ClojureScript has no `re-matcher`. Neither has Phel.
       #?(:cljs nil
+         :phel nil
          :default
          (do
            ;; Each call returns the next match, and `nil` once there are

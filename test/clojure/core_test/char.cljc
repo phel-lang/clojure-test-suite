@@ -22,6 +22,7 @@
               ;; a UTF-16 code unit and rejects values above U+FFFF.
               :lg      (= (first "𐅧") (char 65895))
               :lpy     (= (first "𐅧") (char 65895))
+              :phel    (= (first "𐅧") (char 65895)) ; Phel chars are Unicode scalars
               :cljs    (= \ŧ (char 65895))
               :default (p/thrown? (char 65895))))))
 

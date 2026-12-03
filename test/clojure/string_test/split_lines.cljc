@@ -24,7 +24,9 @@
        :default
        (testing "Exceptions"
          (is (p/thrown? (str/split-lines nil)))
-         (is (p/thrown? (str/split-lines \A)))
+         ;; Phel has no character type: `\A` is the string "A"
+         #?(:phel (is (= ["A"] (str/split-lines \A)))
+            :default (is (p/thrown? (str/split-lines \A))))
          (is (p/thrown? (str/split-lines 0)))
          (is (p/thrown? (str/split-lines 0.0)))
          (is (p/thrown? (str/split-lines :foo)))

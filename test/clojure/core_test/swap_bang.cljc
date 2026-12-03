@@ -113,6 +113,12 @@
            (is (= :stale (swap! atm f)))
            (is (= :stale @atm))
            (is (= 1 @calls)))
+         ;; Phel's swap! is single-threaded too, with no compare-and-set
+         :phel
+         (testing "single-threaded Phel swap! applies f exactly once"
+           (is (= :stale (swap! atm f)))
+           (is (= :stale @atm))
+           (is (= 1 @calls)))
          :default
          (testing "f is called again when the atom changes underneath swap!"
            (is (= 101 (swap! atm f)))

@@ -26,6 +26,22 @@
          (is (= ::called (reduce-kv (fn [_ _ _] ::called) ::init {:foo :bar})))
          (is (p/thrown? (reduce-kv nil ::init [:foo])))
          (is (= ::called (reduce-kv (fn [_ _ _] ::called) ::init [:foo]))))
+       ;; A Phel fn value ignores extra arguments, so `f` with fewer than 3
+       ;; params is accepted. Documented divergence.
+       :phel
+       (testing "f should accept 3 arguments"
+         (is (p/thrown? (reduce-kv nil ::init {:foo :bar})))
+         (is (= ::called (reduce-kv (fn [] ::called) ::init {:foo :bar})))
+         (is (= ::init (reduce-kv (fn [acc] acc) ::init {:foo :bar})))
+         (is (= ::init (reduce-kv (fn [acc _] acc) ::init {:foo :bar})))
+         (is (= ::called (reduce-kv (fn [_ _ _] ::called) ::init {:foo :bar})))
+         (is (p/thrown? (reduce-kv (fn [_ _ _ _]) ::init {:foo :bar})))
+         (is (p/thrown? (reduce-kv nil ::init [:foo])))
+         (is (= ::called (reduce-kv (fn [] ::called) ::init [:foo])))
+         (is (= ::init (reduce-kv (fn [acc] acc) ::init [:foo])))
+         (is (= ::init (reduce-kv (fn [acc _] acc) ::init [:foo])))
+         (is (= ::called (reduce-kv (fn [_ _ _] ::called) ::init [:foo])))
+         (is (p/thrown? (reduce-kv (fn [_ _ _ _]) ::init [:foo]))))
        :default
        (testing "f should be a function of 3 arguments"
          (is (p/thrown? (reduce-kv nil ::init {:foo :bar})))

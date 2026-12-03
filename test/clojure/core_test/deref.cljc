@@ -28,8 +28,9 @@
         (reset! atm :updated)
         (is (= :updated (deref atm)) "returns the current state, not a snapshot")))
 
-    ;; CLJS has neither agents nor refs.
+    ;; CLJS has neither agents nor refs. Neither has Phel.
     #?@(:cljs []
+        :phel []
         :default
         [(testing "agent"
            (is (nil? (deref (agent nil))))

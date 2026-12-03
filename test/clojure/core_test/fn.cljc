@@ -73,13 +73,18 @@
         (is (= :variadic (f 1)))))
 
     (testing "variadic arities collect the remaining arguments"
-      (is (nil? ((fn [& xs] xs))))
+      ;; Phel collects rest args into a vector, empty rather than nil when no
+      ;; argument is left.
+      #?(:phel (is (= [] ((fn [& xs] xs))))
+         :default (is (nil? ((fn [& xs] xs)))))
       (is (= '(1) ((fn [& xs] xs) 1)))
       (is (= '(1 2 3) ((fn [& xs] xs) 1 2 3)))
       (is (= '(nil) ((fn [& xs] xs) nil)))
       (is (= [1 '(2 3)] ((fn [x & xs] [x xs]) 1 2 3)))
-      (is (= [1 nil] ((fn [x & xs] [x xs]) 1)))
-      (is (seq? ((fn [& xs] xs) 1)))
+      #?(:phel (is (= [1 []] ((fn [x & xs] [x xs]) 1)))
+         :default (is (= [1 nil] ((fn [x & xs] [x xs]) 1))))
+      #?(:phel (is (vector? ((fn [& xs] xs) 1)))
+         :default (is (seq? ((fn [& xs] xs) 1))))
       (is (= 3 (count ((fn [& xs] xs) 1 2 3))))
       (is (= '(0 1 2 3 4) (apply (fn [& xs] xs) (range 5)))))
 
@@ -108,6 +113,13 @@
       ;; ClojureScript emits no arity check for a function with only one
       ;; parameter list, so only the multi-arity dispatch is exercised there.
       #?(:cljs nil
+         ;; A Phel fn value ignores extra args, so only too few args throw.
+         ;; Documented divergence.
+         :phel
+         (do
+           (is (p/thrown? ((fn [x] x))))
+           (is (= 1 ((fn [x] x) 1 2)))
+           (is (p/thrown? ((fn [_x & _xs] :ok)))))
          :default
          (do
            (is (p/thrown? ((fn [x] x))))

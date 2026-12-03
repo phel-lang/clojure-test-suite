@@ -86,8 +86,10 @@
   ;; and a set! in a loaded file runs only after that file has already
   ;; been expanded. Babashka is special in a different way: it refuses
   ;; set! on the root binding, but honours the thread bindings.
+  ;; Phel's `set!` never changes a var's root, so it sets the root directly.
   #?(:bb      (push-thread-bindings {#'*assert* false})
      :cljs    nil
+     :phel    (alter-var-root #'*assert* (constantly false))
      :default (set! *assert* false))
 
   #?(:cljs    nil     ; without the set! above, these checks would be compiled in
@@ -110,4 +112,5 @@
 
   #?(:bb      (pop-thread-bindings)
      :cljs    nil
+     :phel    (alter-var-root #'*assert* (constantly true))
      :default (set! *assert* true)))

@@ -2,6 +2,10 @@
   (:require [clojure.test :as t :refer [are deftest is testing]]
             [clojure.core-test.portability #?(:cljs :refer-macros :default :refer) [when-var-exists] :as p]))
 
+;; Phel's `for` takes `:in`/`:range` verbs rather than binding pairs and is
+;; eager, returning a vector. Documented divergence, so the file is skipped.
+#?(:phel nil
+   :default
 (when-var-exists clojure.core/for
 
   ;; DOCSTRING:
@@ -257,4 +261,4 @@
 
     (testing "collection expressions must be seqable"
       (is (p/thrown? (doall (for [x 5] x))))
-      (is (p/thrown? (doall (for [x [1 2] y :a] [x y])))))))
+      (is (p/thrown? (doall (for [x [1 2] y :a] [x y]))))))))

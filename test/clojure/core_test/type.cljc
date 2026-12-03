@@ -11,13 +11,40 @@
 
   (deftest test-type
     (testing "nil has no type"
-      (is (nil? (type nil))))
+      ;; Phel's `type` returns a keyword for every value, `:nil` for nil.
+      #?(:phel (is (= :nil (type nil)))
+         :default (is (nil? (type nil)))))
 
     (testing "with no :type metadata, the type of the value is its Class"
       ;; ClojureScript has no `class`, so the comparison against the Class can
       ;; only be made in the other dialects. The `instance?` check below
       ;; validates the same property portably.
       #?(:cljs nil
+         ;; Phel's `type` returns a keyword naming the kind of value, not its
+         ;; class.
+         :phel
+         (do
+           (are [x expected] (= expected (type x))
+             true :boolean
+             42 :int
+             -1.5 :float
+             "foo" :string
+             \a :string
+             :foo :keyword
+             'foo :symbol
+             [] :vector
+             [1 2 3] :vector
+             {} :hash-map
+             {:a 1} :hash-map
+             #{} :set
+             #{:a} :set
+             (list) :list
+             (list 1 2 3) :list
+             (seq [1 2 3]) :list)
+           ;; lazy seqs fall through to `:php/object` (phel-lang#3961)
+           (are [x] (not= :php/object (type x))
+             (range 3)
+             (lazy-seq nil)))
          :default
          (are [x] (= (class x) (type x))
            true
@@ -38,20 +65,24 @@
       ;; the type is a type that the value belongs to. This cannot be checked
       ;; for every value: in ClojureScript `type` returns the constructor (e.g.
       ;; String, Number), which `instance?` cannot test against.
-      (are [x] (instance? (type x) x)
-        []
-        {}
-        #{}
-        (list 1 2)
-        :foo
-        (range 3)
-        (lazy-seq nil))
+      ;; Phel's `type` returns a keyword, which `instance?` cannot test against.
+      #?(:phel nil
+         :default
+         (are [x] (instance? (type x) x)
+           []
+           {}
+           #{}
+           (list 1 2)
+           :foo
+           (range 3)
+           (lazy-seq nil)))
 
       ;; a function object has no metadata either, so its Class is returned; the
       ;; function must be bound to a name, since on the JVM each `fn` form
       ;; compiles to its own distinct class
       (let [f (fn [x] x)]
         #?(:cljs (is (instance? (type f) f))
+           :phel (is (= :function (type f))) ; a keyword, as above
            :default (is (= (class f) (type f))))))
 
     ;; ClojureScript's `type` returns the constructor and never consults the

@@ -86,6 +86,15 @@
     ;; rejected during expansion. There's no eval in the CLJS test setup, so
     ;; this is only tested where eval is available.
     #?(:cljs nil
+       ;; In Phel an odd trailing form is the default value. Documented
+       ;; divergence.
+       :phel
+       (testing "an odd trailing form is the default"
+         (are [expected form] (= expected (eval form))
+           true '(cond true)
+           nil '(cond nil)
+           true '(cond false :a true)
+           :a '(cond true :a false :b nil)))
        :default
        (testing "an odd number of forms is rejected"
          (are [form] (p/thrown? (eval form))
