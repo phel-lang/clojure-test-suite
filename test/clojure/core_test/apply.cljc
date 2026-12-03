@@ -30,8 +30,8 @@
            (apply conj #{} {:a 1, :b 2})))
     (is (= [\a \b \c]                   ; String is sequence of chars
            (apply conj [] "abc")))
-    ;; Phel realizes the argument seq into a vector of rest args, so
-    ;; applying a fn to an infinite seq never returns.
+    ;; Phel's apply spreads its last argument into a PHP call, so an
+    ;; infinite seq cannot be applied.
     #?(:phel nil
        :default (is (= 0 (apply (fn [& args]
                                   (first args)) (range)))))

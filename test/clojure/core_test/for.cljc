@@ -2,8 +2,9 @@
   (:require [clojure.test :as t :refer [are deftest is testing]]
             [clojure.core-test.portability #?(:cljs :refer-macros :default :refer) [when-var-exists] :as p]))
 
-;; Phel's `for` takes `:in`/`:range` verbs rather than binding pairs and is
-;; eager, returning a vector. Documented divergence, so the file is skipped.
+;; Skipped for Phel: Phel's `for` needs `:in`/`:range` verbs instead of
+;; binding pairs, and it is eager, returning a vector, so these tests do not
+;; apply. Documented divergence.
 #?(:phel nil
    :default
 (when-var-exists clojure.core/for

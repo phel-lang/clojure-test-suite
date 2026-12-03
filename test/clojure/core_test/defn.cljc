@@ -80,7 +80,8 @@
       (is (= :no-arguments (no-argument-fn)))
       (is (= 2 (one-argument-fn 1)))
       (is (nil? (empty-body-fn :ignored)))
-      ;; Phel rest args are a vector, empty rather than nil
+      ;; Phel: rest args are a vector, empty rather than nil. Pending
+      ;; decision in phel-lang#3957.
       #?(:phel (is (= [1 []] (variadic-fn 1)))
          :default (is (= [1 nil] (variadic-fn 1))))
       (is (= [1 [2 3]] (variadic-fn 1 2 3))))
@@ -92,8 +93,8 @@
       (is (= [:variadic 1 2 [3 4]] (multi-arity-fn 1 2 3 4))))
 
     (testing "doc-string is added to the var metadata"
-      ;; Phel's `:doc` starts with a fenced signature block, see
-      ;; `p/phel-docstring`.
+      ;; Phel: `:doc` starts with a fenced signature block. Pending
+      ;; decision in phel-lang#3957.
       #?(:phel
          (do
            (is (= "Returns its argument." (p/phel-docstring #'documented-fn)))

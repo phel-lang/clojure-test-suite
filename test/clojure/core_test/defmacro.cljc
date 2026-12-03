@@ -139,7 +139,8 @@
     #?(:cljs nil
        :default
        (testing "doc-string and attr-map are added to the var metadata"
-         ;; Phel's `:doc` starts with a fenced signature block
+         ;; Phel: `:doc` starts with a fenced signature block. Pending
+         ;; decision in phel-lang#3957.
          #?(:phel
             (do
               (is (= "Expands to its argument." (p/phel-docstring #'documented-macro)))

@@ -62,8 +62,12 @@
         3.14
         42
         "foo"
-        :foo
-        (keyword "foo")))
+        #?@(:phel [] :default [:foo (keyword "foo")]))
+      ;; Phel: a keyword takes metadata. Pending decision in phel-lang#3957.
+      #?(:phel
+         (are [v] (= {:foo true} (meta (with-meta v {:foo true})))
+           :foo
+           (keyword "foo"))))
 
     (when-var-exists sorted-map
       (testing "sorted map"

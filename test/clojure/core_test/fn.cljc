@@ -73,8 +73,8 @@
         (is (= :variadic (f 1)))))
 
     (testing "variadic arities collect the remaining arguments"
-      ;; Phel collects rest args into a vector, empty rather than nil when no
-      ;; argument is left.
+      ;; Phel: rest args are a vector, empty rather than nil. Pending
+      ;; decision in phel-lang#3957.
       #?(:phel (is (= [] ((fn [& xs] xs))))
          :default (is (nil? ((fn [& xs] xs)))))
       (is (= '(1) ((fn [& xs] xs) 1)))

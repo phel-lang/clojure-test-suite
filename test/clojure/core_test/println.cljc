@@ -75,6 +75,9 @@
       (is (= (str "[a b]" nl) (with-out-str (println ["a" "b"]))))
       (is (= (str "{:a b}" nl) (with-out-str (println {:a "b"})))))
 
-    (testing "`*print-readably*` does not cause strings to be quoted"
-      (is (= (str "abc" nl)
-             (binding [*print-readably* true] (with-out-str (println "abc"))))))))
+    ;; Phel has no `*print-*` vars
+    #?(:phel nil
+       :default
+       (testing "`*print-readably*` does not cause strings to be quoted"
+         (is (= (str "abc" nl)
+                (binding [*print-readably* true] (with-out-str (println "abc")))))))))
