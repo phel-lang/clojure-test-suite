@@ -111,6 +111,20 @@
          (is (false? (contains? 42 0)))
          (is (false? (contains? :a :a)))]
 
+        ;; Phel's `contains?` on a string checks numeric indices only, so a
+        ;; non-numeric key yields `false`; lists are indexed, so `contains?`
+        ;; checks the index. Phel divergences.
+        :phel
+        [(is (p/thrown? (contains? (int-array [0 1 2]) nil)))
+         (is (p/thrown? (contains? (int-array [0 1 2]) :a)))
+         (is (p/thrown? (contains? (int-array [0 1 2]) [0 1 2])))
+         (is (false? (contains? "abc" \c)))
+         (is (false? (contains? "abc" "c")))
+         (is (true? (contains? '(1 2 3) 0)))
+         (is (false? (contains? '(1 2 3) 3)))
+         (is (p/thrown? (contains? 42 0)))
+         (is (p/thrown? (contains? :a :a)))]
+
         :default
         [(is (p/thrown? (contains? (int-array [0 1 2]) nil)))
          (is (p/thrown? (contains? (int-array [0 1 2]) :a)))

@@ -51,6 +51,7 @@
       ;; re-matchers are stateful, so set it up and then force the
       ;; matching with `re-find`.
       #?(:cljs nil ; CLJS doesn't have re-matcher
+         :phel nil ; Phel has no stateful regex Matcher objects
          :default (let [m (re-matcher #"(\d+),(\d+),(\d+)" "123,456,789")]
                     (re-find m)
                     (are [expected coll index] (= expected (nth coll index))
@@ -113,6 +114,7 @@
       ;; re-matchers are stateful, so set it up and then force the
       ;; matching with `re-find`.
       #?(:cljs nil ; CLJS doesn't have re-matcher
+         :phel nil ; Phel has no stateful regex Matcher objects
          :default (let [m (re-matcher #"(\d+),(\d+),(\d+)" "123,456,789")]
                     (re-find m)
                     (are [expected coll index] (= expected (nth coll index))
@@ -152,6 +154,13 @@
           [(is (= 2 (nth [0 1 2] -1)))  ; wrap around
            (is (= 1 (nth [0 1] -1 :default)))
            (is (= nil (nth nil nil)))]
+          ;; Phel returns `nil` for `(nth nil _)` regardless of the index (nil
+          ;; acts as an empty collection), so `(nth nil nil)` yields nil
+          ;; instead of throwing. Documented leniency divergence.
+          :phel
+          [(is (p/thrown? (nth [0 1 2] -1)))
+           (is (= :default (nth [0 1] -1 :default)))
+           (is (nil? (nth nil nil)))]
           :default
           [(is (p/thrown? (nth [0 1 2] -1)))
            (is (= :default (nth [0 1] -1 :default)))

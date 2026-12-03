@@ -16,6 +16,7 @@
       (are [arg] (p/thrown? (val arg))
         0
         #?@(:jank [] ; ; jank just returns the result of `second`, since it assumes a map entry is a vector of two objects.
+            :phel [] ; lenient, see the `:phel` pins below
             :default [nil
                       '()
                       '(1 2)
@@ -24,4 +25,18 @@
                       []
                       [1 2]
                       #{}
-                      #{1 2}])))))
+                      #{1 2}]))
+      ;; Phel divergence: `val` is lenient: it calls `next` on its arg and
+      ;; returns the second element (or nil) instead of throwing on non-MapEntry
+      ;; inputs. Only `0` (a non-seqable scalar) throws.
+      #?(:phel
+         (do
+           (is (nil? (val nil)))
+           (is (nil? (val '())))
+           (is (= 2 (val '(1 2))))
+           (is (nil? (val {})))
+           (is (nil? (val {1 2})))
+           (is (nil? (val [])))
+           (is (= 2 (val [1 2])))
+           (is (nil? (val #{})))
+           (is (= 2 (val #{1 2}))))))))
