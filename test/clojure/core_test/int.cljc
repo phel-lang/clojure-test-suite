@@ -64,9 +64,21 @@
          (is (p/thrown? (int [0])))
          (is (p/thrown? (int nil)))]
 
+        :jank
+        [(is (= -2147483648 (int -2147483648.000001)))
+         (is (= -2147483649 (int -2147483649)))
+         (is (= 2147483648 (int 2147483648)))
+         (is (= 2147483647 (int 2147483647.000001)))
+
+         ;; Check handling of other types
+         (is (p/thrown? (int "0")))
+         (is (p/thrown? (int :0)))
+         (is (p/thrown? (int [0])))
+         (is (p/thrown? (int nil)))]
+
         :cljs
         []
-        
+
         ;; Phel ints are 64-bit, so there is no 32-bit overflow: values
         ;; outside Java's int range pass through unchanged (floats truncate).
         ;; int also parses numeric strings and coerces nil to 0; only

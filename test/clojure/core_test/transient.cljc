@@ -23,8 +23,7 @@
           (is (= (nth avec 1) (nth (transient avec) 1)))
           (is (= (get avec 1) (get (transient avec) 1)))
           (is (= (contains? avec 1) (contains? (transient avec) 1)))
-          #?@(:cljr [(is (p/thrown? ((transient avec) 1)))] ;; arity exception
-              :default [(is (= (avec 1) ((transient avec) 1)))])
+          (is (= (avec 1) ((transient avec) 1)))
           (is (= (count avec) (count (transient avec))))))
 
       (testing "for transient map"
@@ -42,12 +41,19 @@
           (is (= (someset 42) ((transient someset) 42)))
           (is (= (count someset) (count (transient someset)))))))
 
+    (testing "modifying the transient doesn't modify the original"
+      (let [m1 {}
+            t (transient m1)
+            t (assoc! t :a 1)
+            m2 (persistent! t)]
+        (is (= {} m1))
+        (is (= {:a 1} m2))))
+
+    ;; Phel does not enforce a separate transient interface: its persistent
+    ;; operations (`assoc`, `conj`, `dissoc`) accept transient collections
+    ;; and mutate/return them rather than throwing. `pop` (on a transient
+    ;; vector being emptied) and `disj` still throw. Documented divergence.
     (testing "calling non-bang interface throws"
-      ;; Phel does not enforce a separate transient interface: its persistent
-      ;; operations (`assoc`, `conj`, `dissoc`) accept transient collections
-      ;; and mutate/return them rather than throwing. `pop` (on a transient
-      ;; vector being emptied) and `disj` still throw. Documented divergence;
-      ;; see FLAGS in the batch report (transient-safety gap).
       (testing "for transient vector"
         (let [avec [1 2 3]]
           #?@(:phel
@@ -106,11 +112,9 @@
                #(+ 1 %)
                '(1 2 3)
                ;; Basilisp does not currently implement sorted collections.
-               ;; Phel DOES support transients of sorted-set/sorted-map, so
-               ;; calling `transient` on them is valid (not "bad input") and
-               ;; does not throw. Documented divergence.
                #?@(:lpy []
-                   :phel []
+                   :jank [] ;; jank supports transient for sorted-set / sorted-map
+                   :phel [] ;; Phel supports transient for sorted-set / sorted-map (documented divergence)
                    :default [(sorted-set :i :j :k)
                              (sorted-map :hp 99)])
                #?@(:cljs [] ;; thrown? range error in clojurescript causes Javacript heap OOM

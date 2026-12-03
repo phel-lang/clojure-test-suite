@@ -12,19 +12,17 @@
       (testing "handles mid failures gracefully"
         (let [state (atom 0)
               fails-second-run (fn [n] (if (> @n 0)
-                                        (throw (ex-info "expected" {}))
-                                        (swap! n inc)))]
+                                         (throw (ex-info "expected" {}))
+                                         (swap! n inc)))]
           (is (p/thrown? (last (repeatedly 2 #(fails-second-run state)))))
           (is (= 1 @state)))))
 
     (testing "Single argument"
       (is (= 0 (first (repeatedly +))))
-      #?(:phel nil ;; phel's ConstantFolder evaluates (repeatedly identity) at compile time, calling identity with 0 args
-         :default
-         (testing "is lazy"
-           (let [call (repeatedly identity)]
-             (is (not (realized? call)))
-             (is (p/lazy-seq? call))))))
+      (testing "is lazy"
+        (let [call (repeatedly identity)]
+          (is (not (realized? call)))
+          (is (p/lazy-seq? call)))))
 
     (testing "Two arguments"
       (testing "is lazy"
@@ -54,7 +52,7 @@
       (testing "non-numeric first arguments throw"
         (is #?(:cljr    (= 0 (first (repeatedly \a +)))
                :default (p/thrown? (first (repeatedly \a +)))))
-        (are [x] 
+        (are [x]
             (p/thrown? (first (repeatedly x +)))
           ""
           #""

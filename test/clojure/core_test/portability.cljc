@@ -1,17 +1,46 @@
 (ns clojure.core-test.portability
-  #?(:lpy (:import time))
+  #?(:lpy (:import time)
+     :jank (:include "chrono"))
+  ;; `delete-file` shadows a clojure.core var of the same name; the core var is
+  ;; excluded so that the shadowing is deliberate.
+  (:refer-clojure :exclude [delete-file])
   (:require #?(:cljs [cljs.test :as t]
                :default [clojure.test :as t])))
+
+#?(:phel
+   ;; Phel implements `fn`, `let`, `loop`, `defonce` and others as special
+   ;; forms, which `resolve` does not see.
+   (defn- phel-special-form? [var-sym]
+     (let [base (symbol (name var-sym))]
+       (or (special-symbol? base)
+           (= 'defonce base)))))
 
 (defmacro when-var-exists [var-sym & body]
   (let [cljs? (some? (:ns &env))
         exists? (boolean (if cljs?
                            ((resolve 'cljs.analyzer.api/resolve) &env var-sym)
-                           (resolve var-sym)))]
+                           #?(:phel (or (resolve var-sym)
+                                        (phel-special-form? var-sym))
+                              :default (resolve var-sym))))]
     (if exists?
       `(do
          ~@body)
       `(println "SKIP -" '~var-sym))))
+
+#?(:phel
+   (defn phel-docstring
+     "The docstring in the `:doc` metadata of var `v`. Phel puts a fenced
+     signature block in front of it, which this strips. Returns nil when no
+     docstring is left."
+     [v]
+     (when-let [doc (:doc (meta v))]
+       (let [s (php/preg_replace "/\\A```phel\\n.*?\\n```\\n?/s" "" doc)]
+         (when-not (= "" s) s)))))
+
+(defn string-encoding []
+  #?(:jank :utf8
+     :clje :utf8
+     :default :utf16))
 
 (defn big-int? [n]
   ;; In CLJS, all numbers are really doubles and integer? and int?
@@ -25,21 +54,65 @@
           (not (int? n)))))
 
 (defn sleep [ms]
-  (#?(:cljr System.Threading.Thread/Sleep
-      :cljs #(js/setTimeout identity %)
-      :clj Thread/sleep
-      :lpy time/sleep
-      :phel #(phel.async/delay (/ % 1000)))
-   ms))
+  #?(:cljr (System.Threading.Thread/Sleep ms)
+     :cljs (js/setTimeout identity ms)
+     :clj (Thread/sleep ms)
+     :lpy (time/sleep ms)
+     :clje (timer/sleep ms)
+     :phel (phel.async/delay (/ ms 1000))
+     :jank (cpp/std.this_thread.sleep_for
+            (cpp/std.chrono.milliseconds
+             (cpp/jank.runtime.to_int ms)))))
 
 (defn lazy-seq?
   "Is `x` a lazy seq. This requires a dialect-specific test of some
   sort, typically for whether `x` conforms to a specific object type."
   [x]
   #?(:cljs (instance? LazySeq x)
-     :phel (phel.core/lazy-seq? x)
      :lpy (instance? basilisp.lang.seq/LazySeq x)
+     :phel (phel.core/lazy-seq? x)
+     :clje (instance? clojerl.LazySeq x)
+     :jank (cpp/== (.get_type x) cpp/jank.runtime.object_type.lazy_sequence)
      :default (instance? clojure.lang.LazySeq x)))
+
+;; --- Portable filesystem helpers. ---
+;;
+;; Of the dialects supported here, only Clojure, Babashka, ClojureCLR and Phel have
+;; a filesystem. The other dialects still load this namespace, so they compile
+;; the branches which throw rather than interop forms they do not have.
+(defn temp-filename
+  "Create a new, empty temporary file and return its filename as a string."
+  []
+  #?(:cljr    (System.IO.Path/GetTempFileName)
+     :clj     (.getAbsolutePath (java.io.File/createTempFile "clojure-test-suite" ".tmp"))
+     :phel    (php/tempnam (php/sys_get_temp_dir) "clojure-test-suite")
+     :default (throw (ex-info "temp-filename requires a filesystem" {}))))
+
+(defn delete-file
+  "Delete the file named by `path`. Any failure to delete is returned as
+  false rather than thrown."
+  [path]
+  #?(:cljr    (System.IO.File/Delete path)
+     :clj     (.delete (java.io.File. path))
+     :phel    (and (php/file_exists path) (php/unlink path))
+     :default (throw (ex-info "delete-file requires a filesystem" {}))))
+
+(defmacro with-temp-file
+  "Bind `sym` to the filename of a new temporary file, evaluate `body`,
+  then delete the file. The file is deleted even when `body` throws."
+  [[sym] & body]
+  `(let [~sym (temp-filename)]
+     (try
+       ~@body
+       (finally
+         (delete-file ~sym)))))
+
+(defn string-reader
+  "Returns a reader, of the dialect's native reader type, over `s`."
+  [s]
+  #?(:cljr    (System.IO.StringReader. s)
+     :clj     (java.io.StringReader. s)
+     :default (throw (ex-info "string-reader is not supported" {}))))
 
 ;; --- Portable exception multimethod. ---
 
@@ -54,15 +127,15 @@
 #?(:cljs nil   ; CLJS is special. See below.
 
    :lpy
-   (defmethod t/gen-assert 'p/thrown?
-     [form msg _line-num]
+   (defmethod t/assert-expr 'p/thrown?
+     [form msg]
      (let [body (rest form)]
        `(try
           (let [result# (do ~@body)]
-            (vswap! t/*test-failures* conj {:type :failure
-                                            :message ~msg
-                                            :expected '~form
-                                            :actual result#}))
+            (t/do-report {:type :fail
+                          :message ~msg
+                          :expected '~form
+                          :actual result#}))
           (catch ~'Exception e#
             ;; don't do anything on success
             e#))))
@@ -89,6 +162,13 @@
                             :message ~msg
                             :expected '~form
                             :actual actual#})
+              actual#))
+          (catch ~'jank.error_ref e#
+            (let [actual# (~'.-message (cpp/* e#))]
+              (t/do-report {:type :pass
+                            :message ~msg
+                            :expected '~form
+                            :actual actual#})
               actual#)))))
 
    :cljr
@@ -108,9 +188,27 @@
                           :actual e#})
             e#))))
 
+   :clje
+   ;; Clojerl has no exception class hierarchy. `_` catches any error.
+   (defmethod t/assert-expr 'p/thrown?
+     [msg form]
+     (let [body (rest form)]
+       `(try
+          (let [result# (do ~@body)]
+            (t/do-report {:type :fail
+                          :message ~msg
+                          :expected '~form
+                          :actual result#}))
+          (catch ~'_ e#
+            (t/do-report {:type :pass
+                          :message ~msg
+                          :expected '~form
+                          :actual e#})
+            e#))))
+
    :phel
    ;; Phel's `phel.test/report` multimethod dispatches on `:type` and only
-   ;; recognises `:pass`/`:failed`/`:error` — not Clojure's `:fail`. Use
+   ;; recognises `:pass`/`:failed`/`:error`, not Clojure's `:fail`. Use
    ;; phel-native event keys so the assertion counters update. Phel's
    ;; throwable hierarchy is rooted at PHP's `Throwable`.
    (defmethod t/assert-expr 'p/thrown?

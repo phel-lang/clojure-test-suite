@@ -29,14 +29,16 @@
                  (is (= 1 (key [1 2])))
                  (is (nil? (key #{})))
                  (is (= 1 (key #{1 2}))))
-         :default (are [arg] (p/thrown? (key arg))
-                    nil
-                    0
-                    '()
-                    '(1 2)
-                    {}
-                    {1 2}
-                    []
-                    [1 2]
-                    #{}
-                    #{1 2})))))
+         :default
+         (are [arg] (p/thrown? (key arg))
+           0
+           #?@(:jank [] ; jank just returns the result of `first`, since it assumes a map entry is a vector of two objects.
+               :default [nil
+                         '()
+                         '(1 2)
+                         {}
+                         {1 2}
+                         []
+                         [1 2]
+                         #{}
+                         #{1 2}]))))))
