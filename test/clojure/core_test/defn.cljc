@@ -92,20 +92,10 @@
       (is (= [:variadic 1 2 [3 4]] (multi-arity-fn 1 2 3 4))))
 
     (testing "doc-string is added to the var metadata"
-      ;; Phel: `:doc` starts with a fenced signature block. Pending
-      ;; decision in phel-lang#3957.
-      #?(:phel
-         (do
-           (is (= "Returns its argument." (p/phel-docstring #'documented-fn)))
-           (is (= "Returns its argument, with an attribute." (p/phel-docstring #'attributed-fn)))
-           (is (= "Adds its arguments." (p/phel-docstring #'documented-multi-arity-fn)))
-           (is (nil? (p/phel-docstring #'one-argument-fn))))
-         :default
-         (do
-           (is (= "Returns its argument." (:doc (meta #'documented-fn))))
-           (is (= "Returns its argument, with an attribute." (:doc (meta #'attributed-fn))))
-           (is (= "Adds its arguments." (:doc (meta #'documented-multi-arity-fn))))
-           (is (nil? (:doc (meta #'one-argument-fn)))))))
+      (is (= "Returns its argument." (:doc (meta #'documented-fn))))
+      (is (= "Returns its argument, with an attribute." (:doc (meta #'attributed-fn))))
+      (is (= "Adds its arguments." (:doc (meta #'documented-multi-arity-fn))))
+      (is (nil? (:doc (meta #'one-argument-fn)))))
 
     (testing "attr-map is added to the var metadata"
       (is (= :custom-value (:custom-attr (meta #'attributed-fn))))

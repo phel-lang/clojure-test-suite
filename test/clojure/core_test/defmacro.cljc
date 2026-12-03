@@ -1,6 +1,6 @@
 (ns clojure.core-test.defmacro
   (:require [clojure.test :as t :refer [are deftest is testing]]
-            [clojure.core-test.portability #?(:cljs :refer-macros :default :refer) [when-var-exists] :as p])
+            [clojure.core-test.portability #?(:cljs :refer-macros :default :refer) [when-var-exists]])
   ;; A ClojureScript macro is defined and consumed in different compilation
   ;; stages: it is written in a .cljc (or .clj) file, compiled as Clojure and
   ;; then used by the ClojureScript compiler. A .cljc namespace may supply the
@@ -139,22 +139,11 @@
     #?(:cljs nil
        :default
        (testing "doc-string and attr-map are added to the var metadata"
-         ;; Phel: `:doc` starts with a fenced signature block. Pending
-         ;; decision in phel-lang#3957.
-         #?(:phel
-            (do
-              (is (= "Expands to its argument." (p/phel-docstring #'documented-macro)))
-              (is (= "Expands to its argument, with an attribute."
-                     (p/phel-docstring #'attributed-macro)))
-              (is (= "Expands to its argument, or to the sum of its arguments."
-                     (p/phel-docstring #'documented-multi-arity-macro))))
-            :default
-            (do
-              (is (= "Expands to its argument." (:doc (meta #'documented-macro))))
-              (is (= "Expands to its argument, with an attribute."
-                     (:doc (meta #'attributed-macro))))
-              (is (= "Expands to its argument, or to the sum of its arguments."
-                     (:doc (meta #'documented-multi-arity-macro))))))
+         (is (= "Expands to its argument." (:doc (meta #'documented-macro))))
+         (is (= "Expands to its argument, with an attribute."
+                (:doc (meta #'attributed-macro))))
+         (is (= "Expands to its argument, or to the sum of its arguments."
+                (:doc (meta #'documented-multi-arity-macro))))
          (is (= :custom-value (:custom-attr (meta #'attributed-macro))))
          (is (= :custom-value (:custom-attr (meta #'documented-multi-arity-macro))))
          (is (nil? (:custom-attr (meta #'documented-macro))))))

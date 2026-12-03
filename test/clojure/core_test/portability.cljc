@@ -27,16 +27,6 @@
          ~@body)
       `(println "SKIP -" '~var-sym))))
 
-#?(:phel
-   (defn phel-docstring
-     "The docstring in the `:doc` metadata of var `v`. Phel puts a fenced
-     signature block in front of it, which this strips. Returns nil when no
-     docstring is left."
-     [v]
-     (when-let [doc (:doc (meta v))]
-       (let [s (php/preg_replace "/\\A```phel\\n.*?\\n```\\n?/s" "" doc)]
-         (when-not (= "" s) s)))))
-
 (defn string-encoding []
   #?(:jank :utf8
      :clje :utf8

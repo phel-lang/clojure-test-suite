@@ -70,19 +70,9 @@
       (is (= 2 (@#'private-fn 1))))
 
     (testing "privacy is added to, rather than a substitute for, the rest of the var's metadata"
-      ;; Phel: `:doc` starts with a fenced signature block. Pending
-      ;; decision in phel-lang#3957.
-      #?(:phel (is (= "Returns its argument." (p/phel-docstring #'private-documented-fn)))
-         :default (is (= "Returns its argument." (:doc (meta #'private-documented-fn)))))
+      (is (= "Returns its argument." (:doc (meta #'private-documented-fn))))
       (is (= :custom-value (:custom-attr (meta #'private-documented-fn))))
       (is (= 'private-fn (:name (meta #'private-fn))))
-      ;; Phel: no `:arglists` key in var metadata. Pending decision in
-      ;; phel-lang#3957.
-      #?(:phel
-         (are [v] (nil? (:arglists (meta v)))
-           #'private-fn
-           #'private-multi-arity-fn)
-         :default
-         (are [v arglists] (= arglists (:arglists (meta v)))
-           #'private-fn             '([x])
-           #'private-multi-arity-fn '([] [x] [x y & more]))))))
+      (are [v arglists] (= arglists (:arglists (meta v)))
+        #'private-fn             '([x])
+        #'private-multi-arity-fn '([] [x] [x y & more])))))
