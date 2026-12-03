@@ -82,9 +82,7 @@
       ;; Infinite lazy seq
       (let [s (drop-while #(< % 5) (range))]
         (is (p/lazy-seq? s))
-        ;; Phel: generator-backed seqs realize their first chunk on creation. Open: phel-lang#3960.
-        #?(:phel    (is (realized? s))
-           :default (is (not (realized? s))))
+        (is (not (realized? s)))
         (is (= 5 (first s)))))
 
     (testing "negative tests"
