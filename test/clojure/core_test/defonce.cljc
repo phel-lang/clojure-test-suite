@@ -170,6 +170,8 @@
       ;; ClojureScript has no unbound var, though: `(declare x)` emits no
       ;; JavaScript, so this premise does not hold there in any build mode.
       #?(:cljs nil
+         ;; Phel: `declare` and `(def x)` bind nil, so a later defonce keeps nil. Divergence in phel-lang docs/spec/clojure-divergences.md, section 10.
+         :phel (is (nil? declared-not-bound))
          :default (is (= :declared-value declared-not-bound))))
 
     (testing "a var defined without an initializer has no root value"
@@ -177,12 +179,17 @@
       ;; `defonce` gave it the value of its expr. ClojureScript has no unbound
       ;; var for this to be about: `(def uninitialized)` emits no JavaScript.
       #?(:cljs nil
+         ;; Phel: `declare` and `(def x)` bind nil, so a later defonce keeps nil. Divergence in phel-lang docs/spec/clojure-divergences.md, section 10.
+         :phel (is (nil? uninitialized))
          :default (is (= :defonce-value uninitialized)))
       ;; The first `defonce` ran its expr, the second did not. This needs the
       ;; runtime guard; see the note at the top of the file.
       (when (guard-preserved?)
-        (is (= 1 counted-only-once))
-        (is (= 1 @uninitialized-evaluations))))
+        ;; Phel: `declare` and `(def x)` bind nil, so a later defonce keeps nil. Divergence in phel-lang docs/spec/clojure-divergences.md, section 10.
+        #?(:phel    (do (is (nil? counted-only-once))
+                        (is (= 0 @uninitialized-evaluations)))
+           :default (do (is (= 1 counted-only-once))
+                        (is (= 1 @uninitialized-evaluations))))))
 
     (testing "else expr is unevaluated"
       ;; These need the runtime guard; see the note at the top of the file.

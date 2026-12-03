@@ -91,7 +91,10 @@
       (is (= [1 2 3] meta-value) "And so is the value itself"))
 
     ;; CLJS has no threads, so there is no other thread to observe the change.
+    ;; Phel runs on single-threaded PHP: futures share one event loop, so
+    ;; there is no other thread either.
     #?@(:cljs []
+        :phel []
         :default
         [(testing "redefinitions are visible in all threads"
            (let [started (promise)
