@@ -77,6 +77,9 @@
 
     #?(:cljs nil ;; not valid tests for cljs
        :cljr nil ;; not valid tests for cljr
+       ;; Phel: phel.string functions require a string, as in ClojureScript.
+       ;; Divergence in phel-lang docs/spec/clojure-divergences.md, section 5.
+       :phel nil
        :default
        (testing "First input does not need to be a string"
          (is (= (str :bar) (str/replace :foo "foo" "bar")))
@@ -94,6 +97,9 @@
        :default
        (testing "Invalid parameter combinations"
          (is (p/thrown? (str/replace nil "x" "y")) "First input must not be nil")
-         (is (p/thrown? (str/replace "" "x" \y)) "Match and replacement parameters must match")
-         (is (p/thrown? (str/replace "" \x "y")) "Match and replacement parameters must match")
-         (is (p/thrown? (str/replace "a" #"." (constantly \1))) "Replacement function must be string")))))
+         ;; Phel has no character type, so a char is a one-character string
+         ;; here. Divergence in phel-lang docs/spec/clojure-divergences.md, section 1.
+         #?@(:phel    []
+             :default [(is (p/thrown? (str/replace "" "x" \y)) "Match and replacement parameters must match")
+                       (is (p/thrown? (str/replace "" \x "y")) "Match and replacement parameters must match")
+                       (is (p/thrown? (str/replace "a" #"." (constantly \1))) "Replacement function must be string")])))))

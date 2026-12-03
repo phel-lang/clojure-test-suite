@@ -81,7 +81,11 @@
           (testing "the intermediate arrays are reached, not replaced"
             (let [inner (aget a 1)]
               (aset a 1 1 :c)
-              (is (identical? inner (aget a 1)))
+              ;; Phel: PHP arrays are value types, so `inner` is a copy taken
+              ;; before the write. Divergence in phel-lang
+              ;; docs/spec/clojure-divergences.md, section 10.
+              #?(:phel    (is (not (identical? inner (aget a 1))))
+                 :default (is (identical? inner (aget a 1))))
               (is (= :b (aget a 1 0)))
               (is (= :c (aget a 1 1)))))))
       (testing "`(aset a i j v)` is `(aset (aget a i) j v)`"
@@ -89,7 +93,11 @@
               b (object-array [(object-array 2) (object-array 2)])]
           (is (= :v (aset a 1 0 :v)))
           (is (= :v (aset (aget b 1) 0 :v)))
-          (is (= (mapv vec a) (mapv vec b)))))
+          ;; Phel: `(aget b 1)` returns a copy of the inner PHP array, so the
+          ;; write does not reach `b`. Divergence in phel-lang
+          ;; docs/spec/clojure-divergences.md, section 10.
+          #?(:phel    (is (= [[nil nil] [nil nil]] (mapv vec b)))
+             :default (is (= (mapv vec a) (mapv vec b))))))
       (testing "three or more indices work too"
         ;; every coordinate along each path is exercised, so a misplaced
         ;; index is caught no matter which position it is in

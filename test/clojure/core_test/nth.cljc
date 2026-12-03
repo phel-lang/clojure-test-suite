@@ -141,8 +141,12 @@
 
     (testing "negative cases"
       ;; doesn't work on maps or sets
-      (is (p/thrown? (nth {:a 1 :b 2} 0)))
-      (is (p/thrown? (nth #{:a :b :c :d} 0)))
+      ;; Phel walks a map or set in seq order instead of throwing. Divergence in
+      ;; phel-lang docs/spec/clojure-divergences.md, section 4.
+      #?(:phel    (do (is (= [:a 1] (nth {:a 1 :b 2} 0)))
+                      (is (= :a (nth #{:a} 0))))
+         :default (do (is (p/thrown? (nth {:a 1 :b 2} 0)))
+                      (is (p/thrown? (nth #{:a :b :c :d} 0)))))
       ;; but does work if you explicitly convert to seqs
       (is (= [:a 1] (nth (seq (sorted-map :a 1 :b 2)) 0))) ; we use sorted maps and sets here
       (is (= :a (nth (seq (sorted-set :a :b :c :d)) 0))) ; to control order

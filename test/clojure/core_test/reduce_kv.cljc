@@ -14,11 +14,16 @@
 
   (deftest test-reduce-kv
     (testing "Reduces an associative collection."
-      (is (p/thrown? (reduce-kv (fn [_ _ _]) nil #{:foo})))
-      (is (p/thrown? (reduce-kv (fn [_ _ _]) nil '(:foo))))
+      ;; Phel reduces a set, list or string with ordinal keys instead of
+      ;; throwing. Divergence in phel-lang docs/spec/clojure-divergences.md, section 4.
+      #?(:phel    (do (is (= [[0 :foo]] (reduce-kv (fn [a k v] (conj a [k v])) [] #{:foo})))
+                      (is (= [[0 :foo]] (reduce-kv (fn [a k v] (conj a [k v])) [] '(:foo))))
+                      (is (= [[0 "f"] [1 "o"] [2 "o"]] (reduce-kv (fn [a k v] (conj a [k v])) [] "foo"))))
+         :default (do (is (p/thrown? (reduce-kv (fn [_ _ _]) nil #{:foo})))
+                      (is (p/thrown? (reduce-kv (fn [_ _ _]) nil '(:foo))))
+                      (is (p/thrown? (reduce-kv (fn [_ _ _]) nil "foo")))))
       (is (p/thrown? (reduce-kv (fn [_ _ _]) nil :foo)))
-      (is (p/thrown? (reduce-kv (fn [_ _ _]) nil 'foo)))
-      (is (p/thrown? (reduce-kv (fn [_ _ _]) nil "foo"))))
+      (is (p/thrown? (reduce-kv (fn [_ _ _]) nil 'foo))))
 
     #?(:cljs
        (testing "f should be a function of 3 arguments"
