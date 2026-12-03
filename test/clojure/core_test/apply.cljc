@@ -30,8 +30,11 @@
            (apply conj #{} {:a 1, :b 2})))
     (is (= [\a \b \c]                   ; String is sequence of chars
            (apply conj [] "abc")))
-    (is (= 0 (apply (fn [& args]
-                      (first args)) (range))))
+    ;; Phel realizes the argument seq into a vector of rest args, so
+    ;; applying a fn to an infinite seq never returns.
+    #?(:phel nil
+       :default (is (= 0 (apply (fn [& args]
+                                  (first args)) (range)))))
 
     ;; Try various IFn things
     (is (= 1 (apply {:a 1} [:a])))            ; apply map to key

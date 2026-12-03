@@ -56,5 +56,6 @@
                (catch #?(:cljs :default
                          :cljr System.Exception
                          :clj Exception
-                         :bb Exception) e
+                         :bb Exception
+                         :phel Exception) e
                  [(ex-message e) (ex-data e)])))))))

@@ -16,7 +16,7 @@
 (defn epoch-millis [date]
   #?(:cljr    (.ToUnixTimeMilliseconds (DateTimeOffset. date))
      :lpy     (* 1000 (.timestamp date))
-     :phel    (php/intval (php/-> date (format "Uv")))
+     :phel    (php/intval (.format date "Uv"))
      :cljs    (.valueOf date)
      :default (.getTime date)))
 
@@ -57,10 +57,16 @@
           "a→b" "\"a\\u2192b\""))
 
       (testing "Malformed Escapes"
-        (are-thrown
-          "\"\\q\""                                         ;; unsupported
-          "\"abc \\u000\""                                  ;; truncated
-          "\"abc \\u0g00 ..etc\"")))                        ;; incorrect code
+        ;; Phel keeps an unknown escape, backslash included. Documented
+        ;; divergence.
+        #?(:phel    (are-read-as
+                      "\\q" "\"\\q\""
+                      "abc \\u000" "\"abc \\u000\""
+                      "abc \\u0g00 ..etc" "\"abc \\u0g00 ..etc\"")
+           :default (are-thrown
+                      "\"\\q\""                               ;; unsupported
+                      "\"abc \\u000\""                        ;; truncated
+                      "\"abc \\u0g00 ..etc\""))))             ;; incorrect code
 
     (testing "Characters"
       (are-read-as
@@ -74,8 +80,13 @@
         \formfeed "\\formfeed")
 
       (testing "Backslash Followed by Whitespace"
-        (are-read-as \space "\\ ")
-        (are-thrown "\\"))
+        ;; Phel has no character type: a lone backslash reads as a symbol.
+        #?(:phel    (are-read-as
+                      (symbol "\\") "\\ "
+                      (symbol "\\") "\\")
+           :default (do
+                      (are-read-as \space "\\ ")
+                      (are-thrown "\\"))))
 
       (testing "Octal Escapes"
         (are-thrown "\\o18" "\\o8" "\\o1000")
@@ -155,6 +166,10 @@
       #?(:cljs    (are-read-as
                     nil "#!shebang"
                     1 "#!shebang\r\n1")
+         ;; Phel reads `#!` as a line comment, as CLJS does
+         :phel    (are-read-as
+                    nil "#!shebang"
+                    1 "#!shebang\r\n1")
          :default (are-thrown
                     "#!shebang"
                     "#!shebang\r\n1"))
@@ -168,6 +183,10 @@
                       (is (= ["foo/bar" "baz"] (part-named result)))))
          ;; JVM is lenient in these cases
          :clj     (are-read-as
+                    (symbol "foo/bar/baz") "foo/bar/baz"
+                    (keyword "foo/bar/baz") ":foo/bar/baz")
+         ;; Phel is lenient like the JVM
+         :phel    (are-read-as
                     (symbol "foo/bar/baz") "foo/bar/baz"
                     (keyword "foo/bar/baz") ":foo/bar/baz")
          :default (are-thrown
@@ -436,14 +455,21 @@
         (are-read-as nil "#_ ^:foo {}")
         (are-thrown
           "#_ ^:foo"
-          "#_ ^String"
-          "#_ ^String \"\""))
+          "#_ ^String")
+        ;; Phel does not check discarded metadata
+        #?(:phel    (are-read-as nil "#_ ^String \"\"")
+           :default (are-thrown "#_ ^String \"\"")))
 
       (testing "Discarding Tagged Elements"
-        (are-thrown
-          "#_ #inst \"not-an-instant\""
-          "#_ #foo 0"
-          "#_ #foo/bar 0")
+        ;; Phel never runs a tag reader under `#_`
+        #?(:phel    (are-read-as
+                      nil "#_ #inst \"not-an-instant\""
+                      nil "#_ #foo 0"
+                      nil "#_ #foo/bar 0")
+           :default (are-thrown
+                      "#_ #inst \"not-an-instant\""
+                      "#_ #foo 0"
+                      "#_ #foo/bar 0"))
         ;; cljs cannot discard tagged elements
         (are [expected edn] #?(:cljs    (p/thrown? (edn/read-string edn))
                                :default (= expected (edn/read-string edn)))

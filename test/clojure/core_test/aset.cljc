@@ -118,6 +118,16 @@
              (let [a (object-array [:a :b])]
                (is (= :c (aset a -1 :c)))
                (is (= [:a :b] (vec a)))))]
+          ;; Phel arrays are PHP arrays, which grow on write: a write past the
+          ;; end or at a negative index adds a slot rather than throwing.
+          :phel
+          [(testing "Phel writes past the end without complaining"
+             (let [a (object-array [:a])]
+               (aset a 1 :b)
+               (is (= [:a :b] (vec a))))
+             (let [a (object-array [:a :b])]
+               (aset a -1 :c)
+               (is (= [:a :b :c] (vec a)))))]
           :default
           [(testing "indices past the end are rejected"
              (are [array index] (p/thrown? (aset array index :x))

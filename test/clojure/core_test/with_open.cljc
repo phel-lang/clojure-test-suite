@@ -14,13 +14,18 @@
   ;; name in reverse order.
 
   ;; A `with-open` resource is anything with a close method: `java.io.Closeable`
-  ;; on the JVM, `System.IDisposable` on ClojureCLR.
+  ;; on the JVM, `System.IDisposable` on ClojureCLR. Phel has no such
+  ;; interface, so a protocol supplies the `close` method.
+  #?(:phel (defprotocol Closeable (close [this])))
+
   (defn tracking-closeable
     "Returns an object which conjes `id` onto `log` when it is closed."
     [log id]
     #?(:cljr (reify System.IDisposable
                (Dispose [_] (swap! log conj id)))
        :clj  (reify java.io.Closeable
+               (close [_] (swap! log conj id)))
+       :phel (reify Closeable
                (close [_] (swap! log conj id)))))
 
   (deftest test-with-open
