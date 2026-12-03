@@ -15,19 +15,14 @@
                                          (throw (ex-info "expected" {}))
                                          (swap! n inc)))]
           (is (p/thrown? (last (repeatedly 2 #(fails-second-run state)))))
-          (is (= #?( ;; phel doesn't seem to handle mid failures gracefully
-                    :phel    0
-                    :default 1)
-                 @state)))))
+          (is (= 1 @state)))))
 
     (testing "Single argument"
       (is (= 0 (first (repeatedly +))))
-      #?(:phel nil ;; phel's ConstantFolder evaluates (repeatedly identity) at compile time, calling identity with 0 args
-         :default
-         (testing "is lazy"
-           (let [call (repeatedly identity)]
-             (is (not (realized? call)))
-             (is (p/lazy-seq? call))))))
+      (testing "is lazy"
+        (let [call (repeatedly identity)]
+          (is (not (realized? call)))
+          (is (p/lazy-seq? call)))))
 
     (testing "Two arguments"
       (testing "is lazy"
@@ -42,7 +37,6 @@
       (testing "non-integer numbers"
         (is (= '(0 0) (repeatedly 1.5 +)))
         (is #?(:cljs true ;; cljs doesn't implement ratios
-               :phel (p/thrown? (repeatedly 1/2 +))
                :default (= '(0) (repeatedly 1/2 +))))
         (is (= '() (repeatedly -1 +)))))
 
