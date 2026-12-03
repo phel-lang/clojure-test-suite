@@ -73,8 +73,7 @@
         (is (= :variadic (f 1)))))
 
     (testing "variadic arities collect the remaining arguments"
-      ;; Phel: rest args are a vector, empty rather than nil. Pending
-      ;; decision in phel-lang#3957.
+      ;; Phel: rest params are an empty vector, not nil. See docs/spec/clojure-divergences.md.
       #?(:phel (is (= [] ((fn [& xs] xs))))
          :default (is (nil? ((fn [& xs] xs)))))
       (is (= '(1) ((fn [& xs] xs) 1)))
