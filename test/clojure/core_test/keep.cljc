@@ -61,9 +61,7 @@
       (let [res (keep #(case % :drop nil %) [:a :drop :b])]
         ;; `keep` returns an unrealized lazy seq
         (is (p/lazy-seq? res))
-        ;; Phel: generator-backed seqs realize their first chunk on creation. Open: phel-lang#3960.
-        #?(:phel    (is (realized? res))
-           :default (is (not (realized? res))))
+        (is (not (realized? res)))
         (is (= [:a :b] res)))
 
       (testing "the non-nil results of f are returned, not the items"
@@ -94,9 +92,7 @@
       (testing "infinite collection"
         (let [s (keep identity (range))]
           (is (p/lazy-seq? s))
-          ;; Phel: generator-backed seqs realize their first chunk on creation. Open: phel-lang#3960.
-          #?(:phel    (is (realized? s))
-             :default (is (not (realized? s))))
+          (is (not (realized? s)))
           (is (= [0 1 2] (take 3 s))))
         ;; only the results needed are computed; a nil-returning `f` does
         ;; not stop the walk
