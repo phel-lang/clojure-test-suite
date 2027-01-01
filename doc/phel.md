@@ -53,12 +53,12 @@ Format the test sources (uses `withFormatDirs` from `phel-config.php`):
 
 ## Updating the Phel version
 
-`composer.json` requires the 1.0 release candidate, which also accepts 1.0.0 stable:
+`composer.json` requires Phel 1.1 or a later 1.x:
 
 ```json
 {
     "require": {
-        "phel-lang/phel-lang": "^1.0.0-rc3"
+        "phel-lang/phel-lang": "^1.1"
     }
 }
 ```
